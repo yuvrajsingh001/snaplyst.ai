@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./workspace.css";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 
 export const metadata: Metadata = {
   title: "Snaplyst",
-  description: "Create listings from photos and folders. Export Depop and Shopify CSVs.",
+  description:
+    "Create listings from photos and folders. Export Depop and Shopify CSVs.",
 };
 
 export default function RootLayout({

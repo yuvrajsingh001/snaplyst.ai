@@ -14,22 +14,31 @@ export function useUpdateProductWithChannels() {
       updates,
     }: {
       productId: string | number;
-      updates: Partial<ProductCore & { channels: ChannelConfig; currency?: string }>;
+      updates: Partial<
+        ProductCore & { channels: ChannelConfig; currency?: string }
+      >;
     }) => updateProductWithChannels(productId, updates),
     onSuccess: async (data, variables) => {
-      // Invalidate product queries
-      queryClient.invalidateQueries({ queryKey: ["product", variables.productId] });
-      queryClient.invalidateQueries({ queryKey: ["stack", variables.productId] });
-      
-      // Invalidate stacks list
-      const {
-        data: { user },
-      } = await import("../supabaseClient").then((m) => m.supabase.auth.getUser());
-      if (user) {
-        queryClient.invalidateQueries({ queryKey: ["stacks", user.id] });
-        queryClient.invalidateQueries({ queryKey: ["stacksWithHeaders", user.id] });
-      }
+      // Export can open immediately after Save. Replace the draft in the
+      // catalog before navigating, preserving its uploaded image references.
+      const key = ["catalog", data.owner_id];
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<
+        Awaited<ReturnType<typeof import("../api").getProductsForExport>>
+      >(key, (rows) =>
+        rows?.map((row) =>
+          row.product.id === data.id ? { ...row, product: data } : row,
+        ),
+      );
+      queryClient.setQueryData(["product", variables.productId], data);
+      await Promise.all(
+        [
+          key,
+          ["stack", variables.productId],
+          ["stacks", data.owner_id],
+          ["stacksWithHeaders", data.owner_id],
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
     },
   });
 }
-

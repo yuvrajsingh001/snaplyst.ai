@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
-import { ContinueAsGuestButton } from "@/components/guest/ContinueAsGuestButton";
+import Auth from "@/components/Auth";
+import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { isAnonymousUser } from "@/lib/guestCredits";
 
 export default function LoginPage() {
@@ -19,7 +20,10 @@ export default function LoginPage() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (session && !isAnonymousUser(session.user)) {
+      if (
+        session &&
+        (!isAnonymousUser(session.user) || location.pathname === "/")
+      ) {
         router.push("/profile");
       }
     };
@@ -28,6 +32,10 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSupabaseConfigured())
+      return setError(
+        "Sign-in requires Supabase. You can use the local workspace below.",
+      );
     setIsLoading(true);
     setError("");
 
@@ -35,8 +43,13 @@ export default function LoginPage() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (isAnonymousUser(session?.user)) {
-        await supabase.auth.signOut();
+      if (
+        isAnonymousUser(session?.user) &&
+        !confirm(
+          "Logging into another account will end access to your guest listings. Continue?",
+        )
+      ) {
+        return;
       }
 
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -50,74 +63,23 @@ export default function LoginPage() {
 
       router.push("/profile");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to login. Please try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to login. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="auth login"><div className="authInner"><div className="brand">Snaplyst</div>
-        <h1 className="mb-6 text-2xl font-semibold text-black dark:text-zinc-50">
-          Login
-        </h1>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-black focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-black focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
-            />
-          </div>
-          {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-400">
-              {error}
-            </div>
-          )}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full rounded-md bg-black px-4 py-2 font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-50 dark:text-black dark:hover:bg-zinc-200"
-          >
-            {isLoading ? "Logging in..." : "Login"}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          {"Don't have an account?"}{" "}
-          <a
-            href="/signup"
-            className="font-medium text-black hover:underline dark:text-zinc-50"
-          >
-            Sign up
-          </a>
-        </p>
-        <ContinueAsGuestButton />
-      </div>
-    </div>
+    <Auth
+      email={[email, setEmail]}
+      password={[password, setPassword]}
+      busy={isLoading}
+      message={error}
+      submit={handleSubmit}
+    />
   );
 }
