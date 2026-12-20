@@ -6,7 +6,9 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --font-inter: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-inter:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 }
 
 @theme inline {
@@ -27,4 +29,209 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-inter);
+}
+/* Reseller studio */
+:root {
+  --background: white;
+  --foreground: #121419;
+  color-scheme: light;
+}
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  letter-spacing: -0.012em;
+}
+.brand {
+  background: url(/logo.png) center/contain no-repeat;
+  width: 165px;
+  height: 55px;
+  color: transparent !important;
+  font-size: 0;
+}
+.auth {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  position: relative;
+  background: white;
+  color: #111;
+}
+.auth:after {
+  content: "";
+  position: absolute;
+  inset: 3vh 2vw 3vh 51%;
+  border-radius: 24px;
+  background: url(/login.png) 94% center/auto 110% no-repeat #edf3ff;
+}
+.auth.signup:after {
+  background-image: url(/signup.png);
+}
+.authInner {
+  width: min(390px, 85%);
+  margin: auto;
+  padding: 100px 0 36px;
+}
+.auth .brand {
+  position: absolute;
+  top: 22px;
+  left: 4vw;
+  width: 184px;
+  height: 62px;
+}
+.auth h1,
+.listing h1,
+.catalog h1 {
+  font-size: clamp(32px, 3vw, 42px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.auth input,
+.auth button.w-full {
+  min-height: 46px;
+  border-radius: 9px;
+}
+.auth input {
+  border-color: #939aa6;
+}
+.auth button[type="submit"],
+.primary,
+.bg-blue-600 {
+  background: #164fff !important;
+  color: white !important;
+}
+
+@media (min-aspect-ratio: 8/5) {
+  .auth:after {
+    background-size: 223% auto;
+  }
+}
+@media (max-width: 860px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+  .auth:after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      transform 0.15s ease-out,
+      background-color 0.15s ease-out;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+.catalog header,
+.catalog main {
+  width: min(1120px, 92%);
+  margin: auto;
+}
+.catalog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #e2e5ec;
+}
+.catalog main {
+  padding: 48px 0;
+}
+.catalog .import,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+  margin: 30px 0;
+}
+.import article,
+.preview {
+  padding: 30px;
+  border: 1px solid #d9dfe8;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.import article:first-child {
+  background: #f1f6ff;
+  border-color: #cbdcff;
+}
+.catalog h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.catalog p {
+  color: #525c6b;
+  margin: 6px 0 20px;
+  line-height: 1.5;
+}
+.catalog .secondary,
+.catalog .primary {
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 10px;
+  margin-top: auto;
+}
+.catalog .secondary {
+  background: white;
+  border: 1px solid #bdc4d1;
+}
+.catalog button:disabled {
+  opacity: 0.5;
+}
+.catalog button:enabled:hover {
+  filter: brightness(0.95);
+}
+.preview {
+  margin: 26px 0;
+  align-items: stretch;
+}
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 234px), 1fr));
+}
+.cards img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 15px;
+  margin-bottom: 14px;
+  outline: 1px solid #0001;
+  outline-offset: -1px;
+}
+.cards p {
+  font-size: 14px;
+  margin: 4px 0;
+}
+.cards a:hover h2 {
+  color: #154fff;
+}
+.listing .rounded-lg.bg-white {
+  border-radius: 16px;
+  border: 1px solid #e1e5ee;
+  box-shadow: none;
+}
+@media (max-width: 550px) {
+  .catalog header {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .catalog .brand {
+    width: 125px;
+    height: 42px;
+  }
+  .catalog main {
+    padding: 28px 0;
+  }
+  .catalog .import {
+    gap: 12px;
+  }
+  .import article,
+  .preview {
+    padding: 20px;
+  }
 }

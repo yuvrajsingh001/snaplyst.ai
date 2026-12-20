@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { ContinueAsGuestButton } from "@/components/guest/ContinueAsGuestButton";
+import Link from "next/link";
+import Demo from "./demo/page";
 
 export default function Home() {
   const router = useRouter();
@@ -103,16 +105,16 @@ export default function Home() {
     }
   };
 
+  if (!isSupabaseConfigured()) return <Demo />;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-lg dark:bg-zinc-900">
+    <div className={isLogin?"auth login":"auth signup"}><div className="authInner"><div className="brand">Snaplyst</div>
         <div className="mb-6">
           <h1 className="text-3xl font-semibold text-black dark:text-zinc-50">
-            {isLogin ? "Welcome Back" : "Create Account"}
+            {isLogin ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
             {isLogin
-              ? "Sign in to your account to continue"
+              ? "Turn product photos into Depop and Shopify listings."
               : "Sign up to get started"}
           </p>
         </div>
@@ -218,6 +220,9 @@ export default function Home() {
           </button>
         </div>
         <ContinueAsGuestButton />
+        <Link href="/demo" className="block mt-5 text-center text-sm text-blue-700 underline">
+          Create CSV listings without signing in
+        </Link>
       </div>
     </div>
   );

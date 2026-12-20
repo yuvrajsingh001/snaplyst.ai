@@ -9,12 +9,7 @@ import {
   useProduct,
   useStackImagesWithUrls,
   useUpdateProductWithChannels,
-  useRemoveBackground,
-  useGuestCredits,
 } from "@/lib/hooks";
-import { GuestCreditsError } from "@/lib/guestCredits";
-import { GuestCreditIndicator } from "@/components/guest/GuestCreditIndicator";
-import { GuestSignupPrompt } from "@/components/guest/GuestSignupPrompt";
 import type { ProductCore, ChannelConfig } from "@/lib/types/product";
 import DepopSettingsDrawer from "@/components/channels/DepopSettingsDrawer";
 import ShopifySettingsDrawer from "@/components/channels/ShopifySettingsDrawer";
@@ -33,8 +28,6 @@ export default function ProductEditorPage() {
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string>("");
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [signupPromptOpen, setSignupPromptOpen] = useState(false);
-  const [isRemovingBackground, setIsRemovingBackground] = useState(false);
 
   // Form state for general fields
   const [generalFields, setGeneralFields] = useState<Partial<ProductCore>>({
@@ -83,8 +76,6 @@ export default function ProductEditorPage() {
   } = useStackImagesWithUrls(productId);
 
   const updateProductMutation = useUpdateProductWithChannels();
-  const removeBackgroundMutation = useRemoveBackground();
-  const { isGuest, credits, setCredits } = useGuestCredits(user);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -269,7 +260,7 @@ export default function ProductEditorPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black">
+    <div className="listing min-h-screen bg-zinc-50 dark:bg-black">
       {/* Header */}
       <div className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
@@ -278,7 +269,7 @@ export default function ProductEditorPage() {
               <button
                 onClick={() => router.push("/profile")}
                 className="rounded-lg p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                title="Back to profile"
+                title="Back to listings"
               >
                 <svg
                   className="h-6 w-6 text-zinc-600 dark:text-zinc-400"
@@ -295,15 +286,10 @@ export default function ProductEditorPage() {
                 </svg>
               </button>
               <h1 className="text-2xl font-bold text-black dark:text-zinc-50">
-                Edit Product
+                Edit listing
               </h1>
             </div>
-            {isGuest && (
-              <GuestCreditIndicator
-                credits={credits}
-                onEmptyClick={() => setSignupPromptOpen(true)}
-              />
-            )}
+
           </div>
         </div>
       </div>
@@ -350,7 +336,7 @@ export default function ProductEditorPage() {
                         <img
                           src={img.publicUrl}
                           alt={`Product image ${index + 1}`}
-                          className="h-32 w-full object-cover"
+                          className="aspect-square w-full object-contain"
                         />
                         {isHero && (
                           <div className="absolute top-2 right-2 rounded-full bg-blue-600 px-2 py-1 text-xs font-medium text-white">
@@ -366,45 +352,11 @@ export default function ProductEditorPage() {
                   No images in this product
                 </p>
               )}
-              {imagesWithUrls.length > 0 && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const target = imagesWithUrls.find((img) => img.id === heroImageId) ?? imagesWithUrls[0];
-                    if (!target?.id) return;
-                    if (isGuest && credits === 0) {
-                      setSignupPromptOpen(true);
-                      return;
-                    }
-                    setIsRemovingBackground(true);
-                    setError("");
-                    try {
-                      await removeBackgroundMutation.mutateAsync(target.id);
-                    } catch (err) {
-                      if (err instanceof GuestCreditsError) {
-                        setCredits(err.creditsRemaining);
-                        setSignupPromptOpen(true);
-                      } else {
-                        setError(err instanceof Error ? err.message : "Could not remove the background");
-                      }
-                    } finally {
-                      setIsRemovingBackground(false);
-                    }
-                  }}
-                  disabled={isRemovingBackground}
-                  className="mt-4 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-50 dark:hover:bg-zinc-800"
-                >
-                  {isRemovingBackground
-                    ? "Removing background..."
-                    : isGuest
-                      ? "Remove background (1 credit)"
-                      : "Remove background"}
-                </button>
-              )}
+
             </div>
           </div>
 
-          {/* Middle Column: General Product Fields */}
+          {/* Middle Column: Listing details */}
           <div className="lg:col-span-1">
             <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
               <h2 className="mb-6 text-lg font-semibold text-black dark:text-zinc-50">
@@ -802,7 +754,6 @@ export default function ProductEditorPage() {
         }}
         onChange={handleShopifyFieldsChange}
       />
-      <GuestSignupPrompt open={signupPromptOpen} onClose={() => setSignupPromptOpen(false)} />
     </div>
   );
 }
