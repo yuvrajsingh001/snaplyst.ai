@@ -156,13 +156,11 @@ export function Start({
               "Prepare Depop, Shopify, eBay and Facebook listings.",
             ],
           ] as const
-        ).map(([icon, title, body], i) => (
+        ).map(([icon, title, body]) => (
           <div key={title}>
             <Icon name={icon} />
             <div>
-              <h3>
-                {i + 1}. {title}
-              </h3>
+              <h3>{title}</h3>
               {body}
             </div>
           </div>

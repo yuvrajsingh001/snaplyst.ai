@@ -144,7 +144,7 @@ export default function Analytics({
           Sample sales · These examples are separate from your records.
         </p>
       )}
-      {
+      {(sample || !!recent.length) && (
         <>
           <div className="metrics">
             <div>
@@ -228,7 +228,7 @@ export default function Analytics({
             </div>
           </div>
         </>
-      }
+      )}
       <div className="bar">
         <h2>Recent sales</h2>
         <button
