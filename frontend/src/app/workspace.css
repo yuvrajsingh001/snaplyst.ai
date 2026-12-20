@@ -200,15 +200,6 @@ button:disabled {
   padding: 16px;
   text-align: center;
 }
-.prints {
-  width: min(100%, 280px);
-  aspect-ratio: 2.03;
-  background: url(/welcome.png) 64.6% 39.7%/228% auto no-repeat;
-  mask-image:
-    linear-gradient(to right, transparent, black 4% 96%, transparent),
-    linear-gradient(to bottom, transparent, black 6% 94%, transparent);
-  mask-composite: intersect;
-}
 .drop h2 {
   font-size: 1.125rem;
   margin: 0 0 12px;

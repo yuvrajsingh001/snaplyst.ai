@@ -22,6 +22,7 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-dropzone": "^14.3.8",
+    "stripe": "^23.4.0",
     "styled-jsx": "latest",
     "uuid": "^11.0.3",
     "xlsx": "^0.18.5",

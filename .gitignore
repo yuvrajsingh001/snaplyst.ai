@@ -79,3 +79,15 @@ frontend/.pnpm-store/
 # OS
 Thumbs.db
 
+
+# Private configuration and local service credentials
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*.local.json
+*service-account*.json
+*service_account*.json
+supabase/.temp/
+supabase/.branches/

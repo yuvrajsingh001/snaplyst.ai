@@ -61,10 +61,10 @@ body {
   position: absolute;
   inset: 3vh 2vw 3vh 45%;
   border-radius: 24px;
-  background: url(/login.png) 96.5% center/auto 110% no-repeat #edf3ff;
+  background: url("/_next/image?url=%2Flogin.png&w=1920&q=75") 96.5% center/auto 110% no-repeat #edf3ff;
 }
 .auth.signup:after {
-  background-image: url(/signup.png);
+  background-image: url("/_next/image?url=%2Fsignup.png&w=1920&q=75");
 }
 .authInner {
   width: min(390px, 85%);

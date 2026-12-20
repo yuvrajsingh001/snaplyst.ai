@@ -97,7 +97,21 @@ export type ShopifyFields = {
 /**
  * Channel configuration stored in product_stacks.metadata.channels
  */
+export type Market = "depop" | "shopify" | "ebay" | "facebook";
+export type Overrides = {
+  title?: string;
+  description?: string;
+  price?: number | null;
+  category?: string;
+  categoryId?: string;
+  format?: string;
+  location?: string;
+  delivery?: string;
+};
 export type ChannelConfig = {
+  ebayEnabled?: boolean;
+  facebookEnabled?: boolean;
+  overrides?: Partial<Record<Market, Overrides>>;
   depopEnabled: boolean;
   shopifyEnabled: boolean;
   depop?: DepopFields;
@@ -117,4 +131,3 @@ export type ProductStackWithChannels = ProductCore & {
   updated_at?: string;
   owner_id?: string;
 };
-

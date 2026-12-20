@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./workspace.css";
+import "./markets.css";
+import "./pro.css";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 
 export const metadata: Metadata = {

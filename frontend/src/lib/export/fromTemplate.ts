@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
+
 
 /**
  * Generate CSV from template file
@@ -19,7 +19,7 @@ export async function generateCsvFromTemplate(
 
   // Load template file
   if (templatePath.endsWith(".xlsx")) {
-    // Handle XLSX file
+    const XLSX = await import("xlsx");
     const res = await fetch(templatePath);
     if (!res.ok) {
       throw new Error(`Failed to load template XLSX from ${templatePath}`);
