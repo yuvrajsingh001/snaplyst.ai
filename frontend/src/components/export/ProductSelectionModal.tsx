@@ -5,7 +5,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { getProductsForExport } from "@/lib/api";
 import { supabase } from "@/lib/supabaseClient";
 import type { ProductForExport } from "@/lib/types/export";
-import { exportDepopCsv, exportShopifyCsv, downloadCsv } from "@/lib/export";
+import { generate, names, values } from "@/lib/markets";
+import type { Market } from "@/lib/types/product";
+import { downloadCsv } from "@/lib/export";
 
 type Catalog = Awaited<ReturnType<typeof getProductsForExport>>;
 
@@ -18,7 +20,7 @@ export default function ProductSelectionModal({
 }: {
   onClose: () => void;
   onDownload: () => void;
-  platform: "depop" | "shopify";
+  platform: Market;
   products: Catalog;
   listingId?: string;
 }) {
@@ -29,7 +31,7 @@ export default function ProductSelectionModal({
   );
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
-  const name = platform === "depop" ? "Depop" : "Shopify";
+  const name = names[platform];
   const visible = products.filter(({ product }) =>
     listingId
       ? String(product.id) === listingId
@@ -37,12 +39,19 @@ export default function ProductSelectionModal({
   );
   const rows = visible.map(({ product, images }) => {
     const enabled = product.metadata?.channels?.[`${platform}Enabled`];
+    const v = values(
+      product,
+      product.metadata?.channels || {
+        depopEnabled: false,
+        shopifyEnabled: false,
+      },
+      platform,
+    );
     const missing = [
+      platform === "ebay" && !v.categoryId && "Add eBay category ID",
       !enabled && `Enable ${name}`,
-      product.price == null && "Check pricing",
-      platform === "depop" &&
-        !product.description?.trim() &&
-        "Add a description",
+      v.price == null && "Check pricing",
+      platform === "depop" && !v.description.trim() && "Add a description",
       !images.length && "Add photos",
     ]
       .filter(Boolean)
@@ -84,9 +93,7 @@ export default function ProductSelectionModal({
           })),
         }),
       );
-      const csv = await (
-        platform === "depop" ? exportDepopCsv : exportShopifyCsv
-      )(entries);
+      const csv = await generate(platform, entries);
       downloadCsv(
         csv,
         `${platform}-export-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -123,8 +130,13 @@ export default function ProductSelectionModal({
       {rows.length ? (
         <>
           <p>
-            Choose listings to include. Review any missing details before
-            importing the CSV into {name}.
+            {platform === "facebook"
+              ? "Use this sheet to copy listings into Facebook Marketplace manually."
+              : platform === "ebay"
+                ? "Add a category ID to each eBay draft. Review your site’s template in Seller Hub before importing."
+                : "Choose listings to include. Review missing details before importing the CSV into " +
+                  name +
+                  "."}
           </p>
           {!listingId && eligible.length > 0 && (
             <button

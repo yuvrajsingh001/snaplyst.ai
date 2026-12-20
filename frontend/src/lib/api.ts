@@ -17,9 +17,11 @@ async function getCurrentUser() {
 
   try {
   const {
-    data: { user },
+    data: { session },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getSession();
+  // Browser hints only. Supabase RLS enforces ownership on every query.
+  const user=session?.user;
 
     if (error) {
       // Provide more helpful error messages
@@ -69,7 +71,6 @@ async function getCurrentUser() {
  */
 export async function ensureUserExists() {
   const user = await getCurrentUser();
-  console.log("ensureUserExists called for user:", user.id, user.email);
 
   // Check if user exists in the profiles table
   const { data: existingProfile, error: checkError } = await supabase
@@ -78,7 +79,6 @@ export async function ensureUserExists() {
     .eq("id", user.id)
     .maybeSingle();
 
-  console.log("Profile check result:", { existingProfile, checkError });
 
   if (checkError && checkError.code !== "PGRST116") {
     // PGRST116 is "not found" which is expected, other errors are real problems
@@ -738,15 +738,8 @@ export async function getStackImages(stackId: string | number) {
     .eq("owner_id", user.id)
     .single();
 
-  if (stackError || !stack) {
-    throw new Error("Stack not found or access denied");
-  }
-
-  const { data, error } = await supabase
-    .from("product_images")
-    .select("*")
-    .eq("stack_id", stackId)
-    .order("created_at", { ascending: false });
+  if (stackError || !stack) throw new Error("Stack not found or access denied");
+  const { data, error } = await supabase.from("product_images").select("*").eq("stack_id",stackId).eq("owner_id",user.id).order("created_at",{ascending:true});
 
   if (error) {
     throw new Error(error.message || "Failed to fetch stack images");

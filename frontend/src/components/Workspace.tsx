@@ -1,12 +1,13 @@
+import { Mark } from "./Markets";
+import { markets, names } from "@/lib/markets";
 import Link from "next/link";
 import { useId, useState } from "react";
 const icons = {
   Home: "M3 10 12 2 21 10V21H15V14H9V21H3Z",
-  "Photo studio":
-    "M2 7H7L9 4H15L17 7H22V21H2Z M16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13",
   Listings: "M3 3H13L22 12L12 22L3 13Z M8 8h.5",
   Exports: "M12 16V2M6 8L12 2L18 8M3 13V21H21V13",
   Analytics: "M4 21V14M10 21V6M16 21V10M22 21V2",
+  Pro: "M2 6l5 5 5-8 5 8 5-5-3 12H5ZM5 21H19",
   Settings:
     "M3 7H8M12 7H21M3 17H14M18 17H21M12 7A2 2 0 1 1 8 7A2 2 0 1 1 12 7M18 17A2 2 0 1 1 14 17A2 2 0 1 1 18 17",
 };
@@ -99,22 +100,22 @@ export function Start({
   choose,
   folder,
   drop,
-  studio = false,
+
   local = false,
 }: {
   choose: () => void;
   folder: () => void;
   drop: (files: File[]) => void;
-  studio?: boolean;
+
   local?: boolean;
 }) {
   return (
     <section className="start">
-      <h1>{studio ? "Photo studio" : "Create a listing"}</h1>
+      <h1>Create a listing</h1>
       <p>
         {local
           ? "Try the workspace in this tab. Listings clear on reload."
-          : "Upload your photos once and prepare listings for Depop and Shopify."}
+          : "Upload once and customize each marketplace listing."}
       </p>
       <div
         className="drop"
@@ -124,7 +125,9 @@ export function Start({
           drop(Array.from(e.dataTransfer.files));
         }}
       >
-        <div className="prints" />
+        <div className="emptyUpload">
+          <Icon name="Exports" />
+        </div>
         <h2>Drop your photos here</h2>
         <button className="primary" onClick={choose}>
           <Icon name="Exports" />
@@ -138,7 +141,7 @@ export function Start({
         {(
           [
             [
-              "Photo studio",
+              "Listings",
               "Group photos",
               "Select one item at a time or use a folder per item.",
             ],
@@ -150,7 +153,7 @@ export function Start({
             [
               "Exports",
               "Export listings",
-              "Download CSVs for Depop and Shopify.",
+              "Prepare Depop, Shopify, eBay and Facebook listings.",
             ],
           ] as const
         ).map(([icon, title, body]) => (
@@ -161,6 +164,43 @@ export function Start({
               {body}
             </div>
           </div>
+        ))}
+      </div>
+      <div className="supported">
+        {markets.map((m) => (
+          <span key={m}>
+            <Mark market={m} />
+            {names[m]}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+export function Recent({
+  items,
+  open,
+}: {
+  items: { title: string; image: React.ReactNode; price?: number | null }[];
+  open: (index: number) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <section className="recent">
+      <h2>Recent listings</h2>
+      <div>
+        {items.map((item, index) => (
+          <button key={index} onClick={() => open(index)}>
+            {item.image}
+            <div>
+              <strong>{item.title}</strong>
+              <small>
+                {item.price == null
+                  ? "Add price"
+                  : "$" + Number(item.price).toFixed(2)}
+              </small>
+            </div>
+          </button>
         ))}
       </div>
     </section>

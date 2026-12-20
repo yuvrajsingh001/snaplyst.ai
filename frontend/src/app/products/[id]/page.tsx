@@ -1,10 +1,10 @@
 "use client";
 
+import { MarketEditor } from "@/components/Markets";
 import Workspace from "@/components/Workspace";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
-import { ensureUserExists } from "@/lib/api";
 import type { User } from "@supabase/supabase-js";
 import {
   useProduct,
@@ -106,26 +106,6 @@ export default function ProductEditorPage() {
 
     return () => subscription.unsubscribe();
   }, [router]);
-
-  // Ensure profile exists on mount
-  useEffect(() => {
-    const initializeProfile = async () => {
-      if (!user) return;
-
-      try {
-        await ensureUserExists();
-      } catch (err) {
-        console.error("Failed to initialize profile:", err);
-        setError(
-          err instanceof Error ? err.message : "Failed to initialize profile",
-        );
-      }
-    };
-
-    if (user) {
-      initializeProfile();
-    }
-  }, [user]);
 
   // Update form state when product data loads
   useEffect(() => {
@@ -653,76 +633,16 @@ export default function ProductEditorPage() {
                 />
               </div>
             </details>
-            <h2>Export to</h2>
-            <div className="channels">
-              {" "}
-              {/* Depop */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center">
-                    <input
-                      type="checkbox"
-                      id="depopEnabled"
-                      checked={channelConfig.depopEnabled}
-                      onChange={(e) =>
-                        setChannelConfig({
-                          ...channelConfig,
-                          depopEnabled: e.target.checked,
-                        })
-                      }
-                      className="h-4 w-4 rounded border-zinc-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800"
-                    />
-                    <label
-                      htmlFor="depopEnabled"
-                      className="ml-2 text-sm font-medium text-zinc-700 dark:text-zinc-300"
-                    >
-                      Depop
-                    </label>
-                  </div>
-                  {channelConfig.depopEnabled && (
-                    <button
-                      onClick={() => setDepopDrawerOpen(true)}
-                      className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                    >
-                      Advanced
-                    </button>
-                  )}
-                </div>
-              </div>
-              {/* Shopify */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center">
-                    <input
-                      type="checkbox"
-                      id="shopifyEnabled"
-                      checked={channelConfig.shopifyEnabled}
-                      onChange={(e) =>
-                        setChannelConfig({
-                          ...channelConfig,
-                          shopifyEnabled: e.target.checked,
-                        })
-                      }
-                      className="h-4 w-4 rounded border-zinc-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800"
-                    />
-                    <label
-                      htmlFor="shopifyEnabled"
-                      className="ml-2 text-sm font-medium text-zinc-700 dark:text-zinc-300"
-                    >
-                      Shopify
-                    </label>
-                  </div>
-                  {channelConfig.shopifyEnabled && (
-                    <button
-                      onClick={() => setShopifyDrawerOpen(true)}
-                      className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                    >
-                      Advanced
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+            <MarketEditor
+              config={channelConfig}
+              update={setChannelConfig}
+              product={generalFields}
+              advanced={(m) =>
+                m === "depop"
+                  ? setDepopDrawerOpen(true)
+                  : setShopifyDrawerOpen(true)
+              }
+            />
             <button
               className="primary"
               disabled={updateProductMutation.isPending}
