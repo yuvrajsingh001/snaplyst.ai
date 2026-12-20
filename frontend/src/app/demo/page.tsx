@@ -1,150 +1,308 @@
 "use client";
-
 import { useState } from "react";
+import Link from "next/link";
+import Workspace, { type View } from "@/components/Workspace";
+import { Importer, Thumb } from "@/components/Studio";
+import Analytics from "@/components/Analytics";
+import type { Batch } from "@/lib/photoImport";
 import { downloadCsv, exportDepopCsv, exportShopifyCsv } from "@/lib/export";
 import type { ProductForExport } from "@/lib/types/export";
-
+type Item = ProductForExport & { photos: File[] };
+function draft(batch: Batch): Item {
+  return {
+    id: crypto.randomUUID(),
+    title: batch.title,
+    description: "",
+    price: null,
+    images: [],
+    photos: batch.photos,
+    channels: { depopEnabled: true, shopifyEnabled: true },
+  };
+}
 export default function Demo() {
-  const [items, setItems] = useState<ProductForExport[]>([]);
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-
+  const [items, set] = useState<Item[]>([]),
+    [view, go] = useState<View>("Home"),
+    [queue, edit] = useState<Item[]>([]),
+    [index, pick] = useState(0),
+    [status, tell] = useState(""),
+    [busy, lock] = useState(false);
+  const item = queue[0];
+  function navigate(v: View) {
+    if (editing && v === "Photo studio") return;
+    if ((editing || queue.length) && !confirm("Discard unsaved changes?"))
+      return;
+    if (editing) reset((n) => n + 1);
+    onEditing(false);
+    edit([]);
+    tell("");
+    go(v);
+  }
   async function save(channel: "Depop" | "Shopify") {
-    setBusy(true);
+    lock(true);
     try {
-      const generate = channel === "Depop" ? exportDepopCsv : exportShopifyCsv;
-      downloadCsv(await generate(items), channel.toLowerCase() + ".csv");
-      setStatus(channel + " download started.");
+      const selected = items.filter((i) =>
+        channel === "Depop"
+          ? i.channels.depopEnabled
+          : i.channels.shopifyEnabled,
+      );
+      if (!selected.length)
+        return tell("Enable " + channel + " in a listing first.");
+      downloadCsv(
+        await (channel === "Depop" ? exportDepopCsv : exportShopifyCsv)(
+          selected,
+        ),
+        channel.toLowerCase() + ".csv",
+      );
+      tell(channel + " download started.");
     } catch {
-      setStatus("Could not generate the CSV. Check your connection and retry.");
+      tell("Could not generate the CSV. Check your connection and retry.");
     } finally {
-      setBusy(false);
+      lock(false);
     }
   }
-
+  const [editing, onEditing] = useState(false);
+  const [session, reset] = useState(0);
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 px-5 py-10">
-      <div className="mx-auto max-w-5xl">
-        <p className="font-bold text-indigo-700">Snaplyst / Local workspace</p>
-        <h1 className="mt-6 text-3xl font-bold">Prepare your listings</h1>
-        <p className="mt-2 mb-7 text-slate-600">
-          Add products, then download a marketplace CSV. This list clears when
-          you reload.
-        </p>
-        <div className="grid gap-6 md:grid-cols-2">
+    <Workspace
+      view={item ? "Listings" : editing ? "Photo studio" : view}
+      go={navigate}
+      account="Local workspace"
+    >
+      <main className="catalog">
+        {item ? (
           <form
-            className="rounded-xl border bg-white p-6 grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const data = new FormData(form);
-              const field = (name: string) =>
-                String(data.get(name) ?? "").trim();
-              const title = field("Title"),
-                url = field("Photo URL"),
-                id = crypto.randomUUID();
-              if (!title || !field("Description"))
-                return setStatus("Enter a title and description.");
-              setItems([
-                ...items,
-                {
-                  id,
-                  title,
-                  description: field("Description"),
-                  price: Number(field("Price")),
-                  brand: field("Brand"),
-                  size: field("Size"),
-                  images: url
-                    ? [{ id, storage_path: url, publicUrl: url }]
-                    : [],
-                  channels: { depopEnabled: true, shopifyEnabled: true },
+            key={item.id}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(
+                  e.currentTarget,
+                  (e.nativeEvent as SubmitEvent).submitter,
+                ),
+                field = (key: string) => String(data.get(key) ?? "").trim(),
+                url = field("Photo URL");
+              if (!field("Title") || !field("Description"))
+                return tell("Enter a title and description.");
+              const updated = {
+                ...item,
+                title: field("Title"),
+                description: field("Description"),
+                price: Number(field("Price")),
+                brand: field("Brand"),
+                size: field("Size"),
+                condition: field("Condition"),
+                colour1: field("Color"),
+                images: url
+                  ? [{ id: item.id, storage_path: url, publicUrl: url }]
+                  : [],
+                channels: {
+                  depopEnabled: data.has("Depop"),
+                  shopifyEnabled: data.has("Shopify"),
                 },
-              ]);
-              form.reset();
-              setStatus("Added " + title);
+              };
+              set([updated, ...items.filter((i) => i.id !== item.id)]);
+              edit(queue.slice(1));
+              pick(0);
+              tell("");
+              go(data.get("export") === "yes" ? "Exports" : "Listings");
             }}
           >
-            {[
-              "Title",
-              "Description",
-              "Price",
-              "Brand",
-              "Size",
-              "Photo URL",
-            ].map((name) => (
-              <label key={name} className="text-sm font-semibold">
-                {name}
-                <input
-                  className="block w-full border border-slate-300 rounded-md mt-1 p-2 font-normal"
-                  name={name}
-                  required={["Title", "Description", "Price"].includes(name)}
-                  type={
-                    name === "Price"
-                      ? "number"
-                      : name === "Photo URL"
-                        ? "url"
-                        : "text"
-                  }
-                  min="0.01"
-                  step="0.01"
-                  pattern={name === "Photo URL" ? "https://.+" : undefined}
-                  placeholder={
-                    name === "Photo URL"
-                      ? "Optional public HTTPS link"
-                      : undefined
-                  }
-                />
-              </label>
-            ))}
-            <button className="bg-indigo-700 text-white rounded-lg p-3 font-semibold">
-              Add listing
-            </button>
-          </form>
-          <section className="rounded-xl border bg-white p-6 self-start">
-            <h2 className="text-xl font-semibold">Listings ({items.length})</h2>
-            {!items.length && (
-              <p className="text-slate-600 my-5">
-                Your added products will appear here.
-              </p>
-            )}
-            {items.map((item) => (
-              <div key={item.id} className="flex gap-3 border-b py-4">
-                <span className="flex-1 break-all">{item.title}</span>
-                {item.price?.toFixed(2)}
-                <button
-                  className="text-red-700"
-                  aria-label={"Remove " + item.title}
-                  onClick={() => {
-                    setItems(items.filter((i) => i.id !== item.id));
-                    setStatus("");
-                  }}
-                >
-                  Remove
+            <div className="bar">
+              <h1>Edit listing</h1>
+              <button className="secondary">Save listing</button>
+              {queue.length === 1 && (
+                <button className="primary" name="export" value="yes">
+                  Export CSVs
                 </button>
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-2 my-5">
-              {(["Depop", "Shopify"] as const).map((channel) => (
-                <button
-                  key={channel}
-                  disabled={busy || !items.length}
-                  className="rounded-lg bg-slate-900 text-white px-4 py-3 disabled:opacity-50"
-                  onClick={() => save(channel)}
-                >
-                  {channel} CSV
-                </button>
-              ))}
+              )}
             </div>
-            <p role="status" className="text-indigo-800">
-              {status}
-            </p>
-            <p className="mt-4 text-sm text-slate-600">
-              Review channel-specific fields before importing. Depop uses the
-              description as the listing text. 
-            </p>
-          </section>
-        </div>
-      </div>
-    </main>
+            <div className="spread">
+              <div className="gallery">
+                {item.photos.length ? (
+                  <>
+                    <Thumb file={item.photos[index]} />
+                    <div className="strip">
+                      {item.photos.map((file, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          aria-pressed={index === i}
+                          onClick={() => pick(i)}
+                        >
+                          <Thumb file={file} />
+                        </button>
+                      ))}
+                    </div>
+                    <a
+                      className="text-blue-700"
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const url = URL.createObjectURL(item.photos[index]),
+                          a = document.createElement("a");
+                        a.href = url;
+                        a.download = item.photos[index].name;
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 5000);
+                      }}
+                    >
+                      Download photo
+                    </a>
+                  </>
+                ) : (
+                  <div className="prints" />
+                )}
+                <p>
+                  Local drafts clear on reload. Only public photo URLs are
+                  included in CSVs.
+                </p>
+              </div>
+              <div className="fields">
+                <h2>Listing details</h2>
+                {Object.entries({
+                  Title: item.title,
+                  Price: item.price,
+                  Size: item.size,
+                  Condition: item.condition,
+                  Color: item.colour1,
+                  Description: item.description,
+                  Brand: item.brand,
+                  "Photo URL": item.images[0]?.publicUrl,
+                }).map(([name, value]) => (
+                  <label key={name}>
+                    {name}
+                    <input
+                      name={name}
+                      defaultValue={value ?? ""}
+                      required={["Title", "Description", "Price"].includes(
+                        name,
+                      )}
+                      type={
+                        name === "Price"
+                          ? "number"
+                          : name === "Photo URL"
+                            ? "url"
+                            : "text"
+                      }
+                      min=".01"
+                      step=".01"
+                      pattern={name === "Photo URL" ? "https://.+" : undefined}
+                      placeholder={
+                        name === "Photo URL"
+                          ? "Optional public HTTPS link"
+                          : undefined
+                      }
+                    />
+                  </label>
+                ))}
+                <h2>Export to</h2>
+                {["Depop", "Shopify"].map((name) => (
+                  <label className="channel" key={name}>
+                    <input
+                      type="checkbox"
+                      name={name}
+                      defaultChecked={
+                        name === "Depop"
+                          ? item.channels.depopEnabled
+                          : item.channels.shopifyEnabled
+                      }
+                    />
+                    {name}
+                  </label>
+                ))}
+                <button className="primary">Save listing</button>
+              </div>
+            </div>
+          </form>
+        ) : view === "Analytics" ? (
+          <Analytics owner="local" items={items} />
+        ) : view === "Settings" ? (
+          <>
+            <h1>Local workspace</h1>
+            <p>Listings clear on reload. Sign in to save listings online.</p>
+            <Link href="/login" className="primary">
+              Log in
+            </Link>{" "}
+            <Link href="/signup" className="secondary">
+              Sign up
+            </Link>
+          </>
+        ) : (
+          <>
+            {view === "Home" || view === "Photo studio" ? (
+              <>
+                <Importer
+                  local
+                  key={session}
+                  onEditing={onEditing}
+                  studio={view === "Photo studio"}
+                  done={(groups) => {
+                    pick(0);
+                    edit(groups.map(draft));
+                  }}
+                />
+                {!editing && (
+                  <div className="flex gap-6 mt-8 text-blue-700 text-sm">
+                    <button
+                      onClick={() =>
+                        edit([draft({ title: "", photos: [], path: "" })])
+                      }
+                    >
+                      Create a listing without photos
+                    </button>
+                    <Link href="/login">Log in</Link>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="bar">
+                  <h1>{view}</h1>
+                  <button className="primary" onClick={() => go("Home")}>
+                    ＋ New listing
+                  </button>
+                  {(["Depop", "Shopify"] as const).map((c) => (
+                    <button
+                      key={c}
+                      className="secondary"
+                      disabled={busy || !items.length}
+                      onClick={() => save(c)}
+                    >
+                      {c} CSV
+                    </button>
+                  ))}
+                </div>
+                <p>
+                  Local listings clear on reload. Review channel fields before
+                  importing. Depop uses the description as listing text.
+                </p>
+                <div className="cards">
+                  {items.map((i) => (
+                    <article key={i.id}>
+                      <button
+                        className="w-full text-left"
+                        onClick={() => {
+                          pick(0);
+                          edit([i]);
+                        }}
+                      >
+                        {i.photos[0] && <Thumb file={i.photos[0]} />}
+                        <h2>{i.title}</h2>${i.price?.toFixed(2)}
+                      </button>
+                      <button
+                        className="text-red-700 text-sm ml-3"
+                        onClick={() => set(items.filter((x) => x !== i))}
+                      >
+                        Remove
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+        <p role="status">{status}</p>
+      </main>
+    </Workspace>
   );
 }

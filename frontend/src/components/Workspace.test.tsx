@@ -1,0 +1,44 @@
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { vi, beforeEach, afterEach, expect, it } from "vitest";
+import Demo from "@/app/demo/page";
+beforeEach(() => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => storage.get(k),
+    setItem: (k: string, v: string) => storage.set(k, v),
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+it("keeps manual local entry and opens exports with the saved product", () => {
+  render(<Demo />);
+  fireEvent.click(screen.getByText("Create a listing without photos"));
+  for (const [name, value] of [
+    ["Title", "Vintage coat"],
+    ["Description", "Wool"],
+    ["Price", "150"],
+  ])
+    fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  fireEvent.click(screen.getByText("Export CSVs"));
+  expect(screen.getByRole("heading", { name: "Exports" })).toBeInTheDocument();
+  expect(screen.getByText("Vintage coat")).toBeInTheDocument();
+  expect(screen.getByText("Depop CSV")).toBeEnabled();
+});
+it("computes sales from recorded orders and keeps them across views", () => {
+  render(<Demo />);
+  fireEvent.click(screen.getByText("Analytics"));
+  fireEvent.click(screen.getByText("Record sale"));
+  fireEvent.change(screen.getByLabelText("Item"), {
+    target: { value: "Wool scarf" },
+  });
+  fireEvent.change(screen.getByLabelText("Sale price"), {
+    target: { value: "25" },
+  });
+  fireEvent.click(screen.getByText("Save sale"));
+  fireEvent.click(screen.getByText("Home"));
+  fireEvent.click(screen.getByText("Analytics"));
+  expect(screen.getByText("Wool scarf")).toBeInTheDocument();
+  expect(screen.getAllByText("$25").length).toBeGreaterThan(2);
+});
