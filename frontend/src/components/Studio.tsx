@@ -342,13 +342,6 @@ function Editor({
             />
             Apply changes to all photos
           </label>
-          <button className="primary" onClick={next}>
-            {busy
-              ? "Processing…"
-              : step
-                ? "Continue batch"
-                : "Continue to listing"}
-          </button>
           <div className="flex justify-between text-sm">
             <button onClick={() => change(defaults)}>Reset edits</button>
             <button
@@ -361,6 +354,15 @@ function Editor({
           </div>
           {error && <p role="alert">{error}</p>}
         </section>
+      </div>
+      <div className="studio-submit">
+        <button className="primary" onClick={next}>
+          {busy
+            ? "Processing…"
+            : step
+              ? "Continue batch"
+              : "Continue to listing"}
+        </button>
       </div>
     </fieldset>
   );

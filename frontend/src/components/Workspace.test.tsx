@@ -42,3 +42,22 @@ it("computes sales from recorded orders and keeps them across views", () => {
   expect(screen.getByText("Wool scarf")).toBeInTheDocument();
   expect(screen.getAllByText("$25").length).toBeGreaterThan(2);
 });
+it("saves a draft without a price and keeps export scoped to the opened listing", () => {
+  render(<Demo />);
+  fireEvent.click(screen.getByText("Create a listing without photos"));
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Wool coat" },
+  });
+  fireEvent.click(screen.getAllByRole("button", { name: "Save listing" })[0]);
+  expect(screen.getByText("Add price")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /New listing/ }));
+  fireEvent.click(screen.getByText("Create a listing without photos"));
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Linen shirt" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Export CSVs" }));
+  expect(screen.getByText("Linen shirt")).toBeInTheDocument();
+  expect(screen.queryByText("Wool coat")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "All listings" }));
+  expect(screen.getByText("Wool coat")).toBeInTheDocument();
+});

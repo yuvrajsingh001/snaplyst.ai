@@ -188,13 +188,8 @@ export default function ProductEditorPage() {
       return;
     }
 
-    if (generalFields.price === null || generalFields.price === undefined) {
-      setError("Price is required");
-      return;
-    }
-
-    if (imagesWithUrls.length === 0) {
-      setError("At least one image is required");
+    if (generalFields.price != null && generalFields.price < 0) {
+      setError("Price must be zero or more.");
       return;
     }
 
@@ -211,7 +206,10 @@ export default function ProductEditorPage() {
       });
 
       setSaveSuccess(true);
-      if (exporting) router.push("/profile?view=Exports");
+      if (exporting)
+        router.push(
+          "/profile?view=Exports&listing=" + encodeURIComponent(productId),
+        );
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
       console.error("Failed to update product:", err);
@@ -288,7 +286,7 @@ export default function ProductEditorPage() {
             disabled={updateProductMutation.isPending}
             onClick={() => handleSave(true)}
           >
-            Export CSVs
+            Save and choose export
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -313,10 +311,14 @@ export default function ProductEditorPage() {
             <h2>Listing details</h2>
             {/* Title */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+              <label
+                htmlFor="listing-title"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+              >
                 Title *
               </label>
               <input
+                id="listing-title"
                 type="text"
                 value={generalFields.title || ""}
                 onChange={(e) =>
@@ -330,12 +332,16 @@ export default function ProductEditorPage() {
             {/* Price & Compare At Price */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
-                  Price ({product?.currency || "AUD"}) *
+                <label
+                  htmlFor="listing-price"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
+                  Price ({product?.currency || "AUD"})
                 </label>
                 <input
+                  id="listing-price"
                   type="number"
-                  value={generalFields.price || ""}
+                  value={generalFields.price ?? ""}
                   onChange={(e) =>
                     setGeneralFields({
                       ...generalFields,
@@ -346,16 +352,19 @@ export default function ProductEditorPage() {
                   step="0.01"
                   className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
                   placeholder="0.00"
-                  required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-compare-price"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   Compare At Price
                 </label>
                 <input
+                  id="listing-compare-price"
                   type="number"
-                  value={generalFields.compareAtPrice || ""}
+                  value={generalFields.compareAtPrice ?? ""}
                   onChange={(e) =>
                     setGeneralFields({
                       ...generalFields,
@@ -373,10 +382,14 @@ export default function ProductEditorPage() {
             </div>
             {/* Size */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+              <label
+                htmlFor="listing-size"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+              >
                 Size
               </label>
               <select
+                id="listing-size"
                 value={generalFields.size || ""}
                 onChange={(e) =>
                   setGeneralFields({
@@ -396,10 +409,14 @@ export default function ProductEditorPage() {
             </div>
             {/* Condition */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+              <label
+                htmlFor="listing-condition"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+              >
                 Condition
               </label>
               <select
+                id="listing-condition"
                 value={generalFields.condition || ""}
                 onChange={(e) =>
                   setGeneralFields({
@@ -420,10 +437,14 @@ export default function ProductEditorPage() {
             {/* Colour 1 & Colour 2 */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-colour-one"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   Colour 1
                 </label>
                 <select
+                  id="listing-colour-one"
                   value={generalFields.colour1 || ""}
                   onChange={(e) =>
                     setGeneralFields({
@@ -442,10 +463,14 @@ export default function ProductEditorPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-colour-two"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   Colour 2
                 </label>
                 <select
+                  id="listing-colour-two"
                   value={generalFields.colour2 || ""}
                   onChange={(e) =>
                     setGeneralFields({
@@ -466,10 +491,14 @@ export default function ProductEditorPage() {
             </div>
             {/* Description */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+              <label
+                htmlFor="listing-description"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+              >
                 Description
               </label>
               <textarea
+                id="listing-description"
                 value={generalFields.description || ""}
                 onChange={(e) =>
                   setGeneralFields({
@@ -485,10 +514,14 @@ export default function ProductEditorPage() {
             <details>
               <summary>More details</summary> {/* SKU */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-sku"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   SKU
                 </label>
                 <input
+                  id="listing-sku"
                   type="text"
                   value={generalFields.sku || ""}
                   onChange={(e) =>
@@ -503,10 +536,14 @@ export default function ProductEditorPage() {
               </div>
               {/* Category */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-category"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   Category
                 </label>
                 <input
+                  id="listing-category"
                   type="text"
                   value={generalFields.category || ""}
                   onChange={(e) =>
@@ -522,12 +559,16 @@ export default function ProductEditorPage() {
               {/* Weight */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                  <label
+                    htmlFor="listing-weight"
+                    className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                  >
                     Weight
                   </label>
                   <input
+                    id="listing-weight"
                     type="number"
-                    value={generalFields.weight || ""}
+                    value={generalFields.weight ?? ""}
                     onChange={(e) =>
                       setGeneralFields({
                         ...generalFields,
@@ -543,10 +584,14 @@ export default function ProductEditorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                  <label
+                    htmlFor="listing-weight-unit"
+                    className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                  >
                     Unit
                   </label>
                   <select
+                    id="listing-weight-unit"
                     value={generalFields.weightUnit || "g"}
                     onChange={(e) =>
                       setGeneralFields({
@@ -570,10 +615,14 @@ export default function ProductEditorPage() {
               </div>
               {/* Brand */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-brand"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   Brand
                 </label>
                 <input
+                  id="listing-brand"
                   type="text"
                   value={generalFields.brand || ""}
                   onChange={(e) =>
@@ -588,10 +637,14 @@ export default function ProductEditorPage() {
               </div>
               {/* Tags */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                <label
+                  htmlFor="listing-tags"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2"
+                >
                   Tags (comma-separated)
                 </label>
                 <input
+                  id="listing-tags"
                   type="text"
                   value={generalFields.tags?.join(", ") || ""}
                   onChange={(e) => handleTagsChange(e.target.value)}

@@ -15,7 +15,7 @@ import {
 import ProductSelectionModal from "@/components/export/ProductSelectionModal";
 import Workspace, { type View } from "@/components/Workspace";
 import Analytics from "@/components/Analytics";
-import { Importer } from "@/components/Studio";
+import { Importer, Thumb } from "@/components/Studio";
 import { type Batch } from "@/lib/photoImport";
 
 export default function Listings() {
@@ -26,9 +26,13 @@ export default function Listings() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [platform, setPlatform] = useState<"depop" | "shopify" | null>(null);
+  const [listingId, scopeExport] = useState<string>();
+  const [revising, revise] = useState<Batch[]>([]);
   const [view, go] = useState<View>("Home");
   useEffect(() => {
-    const v = new URLSearchParams(location.search).get("view");
+    const params = new URLSearchParams(location.search);
+    const v = params.get("view");
+    if (v === "Exports") scopeExport(params.get("listing") || undefined);
     if (
       v &&
       [
@@ -60,6 +64,10 @@ export default function Listings() {
     queryFn: getProductsForExport,
     refetchOnMount: "always",
   });
+  const visibleProducts =
+    view === "Exports" && listingId
+      ? products.filter(({ product }) => String(product.id) === listingId)
+      : products;
   async function upload() {
     if (!user || busy) return;
     setBusy(true);
@@ -139,6 +147,8 @@ export default function Listings() {
         if (editing) reset((n) => n + 1);
         onEditing(false);
         setPending([]);
+        revise([]);
+        scopeExport(undefined);
         setStatus("");
         go(v);
       }}
@@ -194,7 +204,11 @@ export default function Listings() {
             <Importer
               key={session}
               onEditing={onEditing}
-              done={setPending}
+              initial={revising}
+              done={(groups) => {
+                revise([]);
+                setPending(groups);
+              }}
               studio={view === "Photo studio"}
             />
           ) : (
@@ -205,11 +219,9 @@ export default function Listings() {
                 links.
               </p>
               {pending.map((b, i) => (
-                <label
-                  key={b.path}
-                  className="flex items-center gap-3 py-2 flex-wrap"
-                >
-                  <span className="break-all">{b.path || "Product title"}</span>
+                <label key={b.path} className="review-row">
+                  <Thumb file={b.photos[0]} />
+                  <span title={b.path}>Listing title</span>
                   <input
                     className="rounded-lg border border-gray-400 px-3 py-2 min-w-0 flex-1"
                     value={b.title}
@@ -225,7 +237,7 @@ export default function Listings() {
                   {b.photos.length} {b.photos.length === 1 ? "photo" : "photos"}
                 </label>
               ))}
-              <div className="mt-4 flex gap-4">
+              <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   disabled={busy || pending.some((b) => !b.title.trim())}
                   className="primary"
@@ -235,8 +247,22 @@ export default function Listings() {
                   {pending.length === 1 ? "listing" : "listings"}
                 </button>
                 <button
+                  className="secondary"
                   disabled={busy}
                   onClick={() => {
+                    revise(pending);
+                    setPending([]);
+                    onEditing(true);
+                    setStatus("");
+                  }}
+                >
+                  Edit photos
+                </button>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    revise([]);
                     setPending([]);
                     setStatus("");
                   }}
@@ -248,12 +274,21 @@ export default function Listings() {
           )
         ) : (
           <>
-            <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="bar">
               <h1>{view}</h1>
               <button className="primary" onClick={() => go("Home")}>
                 ＋ New listing
               </button>
-              {products.length > 0 && (
+              {view === "Exports" && listingId && (
+                <Link
+                  href="/profile?view=Exports"
+                  className="secondary"
+                  onClick={() => scopeExport(undefined)}
+                >
+                  All listings
+                </Link>
+              )}
+              {view === "Exports" && visibleProducts.length > 0 && (
                 <div className="flex gap-2 flex-wrap">
                   {(["depop", "shopify"] as const).map((p) => (
                     <button
@@ -268,15 +303,27 @@ export default function Listings() {
                 </div>
               )}
             </div>
-            {!products.length && !isLoading && (
-              <p>Create a listing to get started.</p>
+            {view === "Exports" && visibleProducts.length > 0 && (
+              <p>
+                {listingId
+                  ? "Choose a marketplace for this listing."
+                  : "Choose a marketplace and select the listings to download."}{" "}
+                Import the CSV in your marketplace account.
+              </p>
+            )}
+            {!visibleProducts.length && !isLoading && !error && (
+              <p>
+                {listingId
+                  ? "This listing could not be found."
+                  : "Create a listing to get started."}
+              </p>
             )}
             {error && <p role="alert">{error.message}</p>}
             {isLoading ? (
               <p>Loading listings…</p>
             ) : (
               <div className="cards">
-                {[...products].reverse().map(({ product, images }) => (
+                {[...visibleProducts].reverse().map(({ product, images }) => (
                   <article key={product.id}>
                     <Link href={"/products/" + product.id}>
                       {images[0] && (
@@ -334,7 +381,8 @@ export default function Listings() {
         {status && <p role="status">{status}</p>}
         {platform && (
           <ProductSelectionModal
-            isOpen
+            listingId={listingId}
+            onDownload={() => setStatus("CSV download started.")}
             onClose={() => setPlatform(null)}
             platform={platform}
             products={products}

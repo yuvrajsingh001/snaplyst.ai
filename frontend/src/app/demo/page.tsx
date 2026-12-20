@@ -25,7 +25,12 @@ export default function Demo() {
     [queue, edit] = useState<Item[]>([]),
     [index, pick] = useState(0),
     [status, tell] = useState(""),
-    [busy, lock] = useState(false);
+    [busy, lock] = useState(false),
+    [listingId, scopeExport] = useState<string>();
+  const visibleItems =
+    view === "Exports" && listingId
+      ? items.filter((entry) => entry.id === listingId)
+      : items;
   const item = queue[0];
   function navigate(v: View) {
     if (editing && v === "Photo studio") return;
@@ -35,18 +40,27 @@ export default function Demo() {
     onEditing(false);
     edit([]);
     tell("");
+    scopeExport(undefined);
     go(v);
   }
   async function save(channel: "Depop" | "Shopify") {
     lock(true);
     try {
-      const selected = items.filter((i) =>
-        channel === "Depop"
-          ? i.channels.depopEnabled
-          : i.channels.shopifyEnabled,
+      const selected = visibleItems.filter(
+        (i) =>
+          i.price != null &&
+          (channel === "Depop"
+            ? i.channels.depopEnabled && Boolean(i.description?.trim())
+            : i.channels.shopifyEnabled),
       );
       if (!selected.length)
-        return tell("Enable " + channel + " in a listing first.");
+        return tell(
+          "Enable " +
+            channel +
+            " and add a price" +
+            (channel === "Depop" ? " and description" : "") +
+            " before exporting.",
+        );
       downloadCsv(
         await (channel === "Depop" ? exportDepopCsv : exportShopifyCsv)(
           selected,
@@ -66,6 +80,7 @@ export default function Demo() {
     <Workspace
       view={item ? "Listings" : editing ? "Photo studio" : view}
       go={navigate}
+      locked={busy}
       account="Local workspace"
     >
       <main className="catalog">
@@ -80,13 +95,12 @@ export default function Demo() {
                 ),
                 field = (key: string) => String(data.get(key) ?? "").trim(),
                 url = field("Photo URL");
-              if (!field("Title") || !field("Description"))
-                return tell("Enter a title and description.");
+              if (!field("Title")) return tell("Enter a title.");
               const updated = {
                 ...item,
                 title: field("Title"),
                 description: field("Description"),
-                price: Number(field("Price")),
+                price: field("Price") ? Number(field("Price")) : null,
                 brand: field("Brand"),
                 size: field("Size"),
                 condition: field("Condition"),
@@ -103,7 +117,9 @@ export default function Demo() {
               edit(queue.slice(1));
               pick(0);
               tell("");
-              go(data.get("export") === "yes" ? "Exports" : "Listings");
+              const exporting = data.get("export") === "yes";
+              scopeExport(exporting ? updated.id : undefined);
+              go(exporting ? "Exports" : "Listings");
             }}
           >
             <div className="bar">
@@ -170,28 +186,36 @@ export default function Demo() {
                 }).map(([name, value]) => (
                   <label key={name}>
                     {name}
-                    <input
-                      name={name}
-                      defaultValue={value ?? ""}
-                      required={["Title", "Description", "Price"].includes(
-                        name,
-                      )}
-                      type={
-                        name === "Price"
-                          ? "number"
-                          : name === "Photo URL"
-                            ? "url"
-                            : "text"
-                      }
-                      min=".01"
-                      step=".01"
-                      pattern={name === "Photo URL" ? "https://.+" : undefined}
-                      placeholder={
-                        name === "Photo URL"
-                          ? "Optional public HTTPS link"
-                          : undefined
-                      }
-                    />
+                    {name === "Description" ? (
+                      <textarea
+                        name={name}
+                        rows={4}
+                        defaultValue={value ?? ""}
+                      />
+                    ) : (
+                      <input
+                        name={name}
+                        defaultValue={value ?? ""}
+                        required={name === "Title"}
+                        type={
+                          name === "Price"
+                            ? "number"
+                            : name === "Photo URL"
+                              ? "url"
+                              : "text"
+                        }
+                        min=".01"
+                        step=".01"
+                        pattern={
+                          name === "Photo URL" ? "https://.+" : undefined
+                        }
+                        placeholder={
+                          name === "Photo URL"
+                            ? "Optional public HTTPS link"
+                            : undefined
+                        }
+                      />
+                    )}
                   </label>
                 ))}
                 <h2>Export to</h2>
@@ -260,23 +284,37 @@ export default function Demo() {
                   <button className="primary" onClick={() => go("Home")}>
                     ＋ New listing
                   </button>
-                  {(["Depop", "Shopify"] as const).map((c) => (
+                  {view === "Exports" && listingId && (
                     <button
-                      key={c}
                       className="secondary"
-                      disabled={busy || !items.length}
-                      onClick={() => save(c)}
+                      disabled={busy}
+                      onClick={() => {
+                        scopeExport(undefined);
+                        tell("");
+                      }}
                     >
-                      {c} CSV
+                      All listings
                     </button>
-                  ))}
+                  )}
+                  {view === "Exports" &&
+                    (["Depop", "Shopify"] as const).map((c) => (
+                      <button
+                        key={c}
+                        className="secondary"
+                        disabled={busy || !visibleItems.length}
+                        onClick={() => save(c)}
+                      >
+                        {c} CSV
+                      </button>
+                    ))}
                 </div>
                 <p>
-                  Local listings clear on reload. Review channel fields before
-                  importing. Depop uses the description as listing text.
+                  {view === "Exports"
+                    ? `${listingId ? "Export this listing" : "Export eligible listings"} to a CSV, then import it into the marketplace. Add a price for export and a description for Depop.`
+                    : "Local listings clear on reload. Open a listing to edit its details."}
                 </p>
                 <div className="cards">
-                  {items.map((i) => (
+                  {visibleItems.map((i) => (
                     <article key={i.id}>
                       <button
                         className="w-full text-left"
@@ -286,14 +324,22 @@ export default function Demo() {
                         }}
                       >
                         {i.photos[0] && <Thumb file={i.photos[0]} />}
-                        <h2>{i.title}</h2>${i.price?.toFixed(2)}
+                        <h2>{i.title}</h2>
+                        {i.price == null
+                          ? "Add price"
+                          : `$${i.price.toFixed(2)}`}
                       </button>
-                      <button
-                        className="text-red-700 text-sm ml-3"
-                        onClick={() => set(items.filter((x) => x !== i))}
-                      >
-                        Remove
-                      </button>
+                      {view === "Listings" && (
+                        <button
+                          className="text-red-700 text-sm"
+                          onClick={() => {
+                            if (confirm(`Remove ${i.title}?`))
+                              set(items.filter((x) => x !== i));
+                          }}
+                        >
+                          Remove
+                        </button>
+                      )}
                     </article>
                   ))}
                 </div>
