@@ -4,7 +4,7 @@ import { ReactQueryProvider } from "@/lib/react-query-provider";
 
 export const metadata: Metadata = {
   title: "Snaplyst",
-  description: "Image upload and management platform",
+  description: "Create listings from photos and folders. Export Depop and Shopify CSVs.",
 };
 
 export default function RootLayout({

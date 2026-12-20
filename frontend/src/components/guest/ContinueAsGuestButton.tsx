@@ -13,13 +13,7 @@ export function ContinueAsGuestButton() {
     setIsLoading(true);
     setError("");
     try {
-      const result = await continueAsGuest();
-      if (result.status === "quota") {
-        setError(
-          "This network has already used its guest trials today. Create a free account to continue."
-        );
-        return;
-      }
+      await continueAsGuest();
       router.push("/profile");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start a guest session");
@@ -47,7 +41,7 @@ export function ContinueAsGuestButton() {
         {isLoading ? "Starting guest session..." : "Continue as guest"}
       </button>
       <p className="mt-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
-        Try Snaplyst with 5 free credits. No account needed.
+        No account needed. Sign up later to keep your listings.
       </p>
       {error && (
         <div className="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">

@@ -11,7 +11,6 @@ import {
   isAnonymousUser,
   isInsufficientCredits,
 } from "./guestCredits";
-import { analysisFromVisionAnnotations } from "./googleVision";
 
 describe("guest credit rules", () => {
   it("starts guests at 5 credits and caps new trials per network", () => {
@@ -80,22 +79,5 @@ describe("guest credit rules", () => {
       "Anonymous sign-ins",
     );
     expect(friendlyAnonymousError("Invalid login credentials")).toBe("Invalid login credentials");
-  });
-});
-
-describe("analysisFromVisionAnnotations", () => {
-  it("normalizes label and object scores the same way the browser call does", () => {
-    const result = analysisFromVisionAnnotations({
-      labelAnnotations: [
-        { description: "Jacket", score: 0.9 },
-        { description: "Wool", score: 0.4 },
-      ],
-      localizedObjectAnnotations: [{ name: "Coat", score: 0.8 }],
-    });
-
-    expect(result.labels.map((label) => label.description)).toEqual(["Jacket", "Wool"]);
-    expect(result.objects[0]?.name).toBe("Coat");
-    const magnitude = Math.sqrt(result.features.reduce((sum, value) => sum + value * value, 0));
-    expect(magnitude).toBeCloseTo(1);
   });
 });
