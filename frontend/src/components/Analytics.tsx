@@ -79,78 +79,82 @@ export default function Analytics({
           ))}
         </select>
       </div>
-      <div className="metrics">
-        <div>
-          Sales<b>{money(total)}</b>
-        </div>
-        <div>
-          Items sold<b>{recent.length}</b>
-        </div>
-        <div>
-          Average sale<b>{money(total / (recent.length || 1))}</b>
-        </div>
-      </div>
-      <div className="charts">
-        <div>
-          <h2>Sales over time</h2>
-          <small>{money(max)}</small>
-          <svg
-            viewBox="0 0 600 200"
-            className="w-full"
-            role="img"
-            aria-label="Daily sales"
-          >
-            <defs>
-              <linearGradient id="fill" x2="0" y2="1">
-                <stop stopColor="#c9dcff" />
-                <stop offset="1" stopColor="#f6faff" />
-              </linearGradient>
-            </defs>
-            {[6, 54, 102, 150, 196].map((y) => (
-              <path key={y} d={"M0 " + y + "h600"} stroke="#ddd" />
-            ))}
-            <path d={path + "V200H0Z"} fill="url(#fill)" />
-            <path d={path} stroke="#074cff" strokeWidth="3" fill="none" />
-          </svg>
-          <div className="flex justify-between text-sm">
-            {dates.map(
-              (d, i) =>
-                i % Math.ceil(days / 4) === 0 && (
-                  <span key={d}>{d.slice(5)}</span>
-                ),
-            )}
+      <p>Record sales manually. Entries are saved in this browser.</p>
+      {!!recent.length && (
+        <>
+          <div className="metrics">
+            <div>
+              Sales<b>{money(total)}</b>
+            </div>
+            <div>
+              Items sold<b>{recent.length}</b>
+            </div>
+            <div>
+              Average sale<b>{money(total / (recent.length || 1))}</b>
+            </div>
           </div>
-        </div>
-        <div>
-          <h2>Sales by channel</h2>
-          {["Depop", "Shopify"].map((c) => {
-            const n = sum(recent.filter((s) => s.channel === c)),
-              percent = Math.round((n / (total || 1)) * 100);
-            return (
-              <div key={c} className="my-7">
-                <div className="flex justify-between">
-                  <strong>{c}</strong>
-                  {percent}% <b>{money(n)}</b>
-                </div>
-                <div className="bg-blue-100 rounded mt-2">
-                  <div
-                    className="bg-blue-600 h-3 rounded"
-                    style={{ width: percent + "%" }}
-                  />
-                </div>
+          <div className="charts">
+            <div>
+              <h2>Sales over time</h2>
+              <small>{money(max)}</small>
+              <svg
+                viewBox="0 0 600 200"
+                className="w-full"
+                role="img"
+                aria-label="Daily sales"
+              >
+                <defs>
+                  <linearGradient id="fill" x2="0" y2="1">
+                    <stop stopColor="#c9dcff" />
+                    <stop offset="1" stopColor="#f6faff" />
+                  </linearGradient>
+                </defs>
+                {[6, 54, 102, 150, 196].map((y) => (
+                  <path key={y} d={"M0 " + y + "h600"} stroke="#ddd" />
+                ))}
+                <path d={path + "V200H0Z"} fill="url(#fill)" />
+                <path d={path} stroke="#074cff" strokeWidth="3" fill="none" />
+              </svg>
+              <div className="flex justify-between text-sm">
+                {dates.map(
+                  (d, i) =>
+                    i % Math.ceil(days / 4) === 0 && (
+                      <span key={d}>{d.slice(5)}</span>
+                    ),
+                )}
               </div>
-            );
-          })}
-        </div>
-      </div>
+            </div>
+            <div>
+              <h2>Sales by channel</h2>
+              {["Depop", "Shopify"].map((c) => {
+                const n = sum(recent.filter((s) => s.channel === c)),
+                  percent = Math.round((n / (total || 1)) * 100);
+                return (
+                  <div key={c} className="my-7">
+                    <div className="flex justify-between">
+                      <strong>{c}</strong>
+                      {percent}% <b>{money(n)}</b>
+                    </div>
+                    <div className="bg-blue-100 rounded mt-2">
+                      <div
+                        className="bg-blue-600 h-3 rounded"
+                        style={{ width: percent + "%" }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
       <div className="bar">
         <h2>Recent sales</h2>
         <button className="primary" onClick={() => open(!adding)}>
           {adding ? "Cancel" : "Record sale"}
         </button>
       </div>
-      <p>Sales are recorded manually and saved in this browser.</p>
-      {error}
+      {error && <p role="alert">{error}</p>}
       {adding && (
         <form
           className="flex gap-3 flex-wrap py-4"
@@ -205,7 +209,13 @@ export default function Analytics({
           <button className="primary">Save sale</button>
         </form>
       )}
-      {!recent.length && <p>No sales recorded in this period.</p>}
+      {!recent.length && (
+        <p>
+          {sales.length
+            ? "No sales recorded in this period."
+            : "Record your first sale to see totals by channel."}
+        </p>
+      )}
       {recent.map((s) => {
         const image = items.find((item) => item.title === s.title)?.image;
         return (

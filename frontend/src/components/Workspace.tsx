@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 const icons = {
   Home: "M3 10 12 2 21 10V21H15V14H9V21H3Z",
   "Photo studio":
@@ -42,6 +42,7 @@ export default function Workspace({
   locked?: boolean;
 }) {
   const [open, toggle] = useState(false);
+  const navId = useId();
   return (
     <div className="shell">
       <aside>
@@ -49,11 +50,12 @@ export default function Workspace({
         <button
           className="menu"
           aria-expanded={open}
+          aria-controls={navId}
           onClick={() => toggle(!open)}
         >
-          Menu ☰
+          Menu <span aria-hidden="true">☰</span>
         </button>
-        <nav className={open ? "opened" : ""}>
+        <nav id={navId} aria-label="Workspace" className={open ? "opened" : ""}>
           {(Object.keys(icons) as View[]).map((name) => {
             const content = (
               <>
@@ -108,10 +110,10 @@ export function Start({
 }) {
   return (
     <section className="start">
-      <h1>{studio ? "Photo studio" : "Create your first listing"}</h1>
+      <h1>{studio ? "Photo studio" : "Create a listing"}</h1>
       <p>
         {local
-          ? "Edit photos in this browser. CSVs need public photo URLs."
+          ? "Try the workspace in this tab. Listings clear on reload."
           : "Upload your photos once and prepare listings for Depop and Shopify."}
       </p>
       <div
@@ -128,8 +130,8 @@ export function Start({
           <Icon name="Exports" />
           Choose photos
         </button>
-        <button className="text-sm mt-3 text-blue-700" onClick={folder}>
-          Choose a folder for multiple products
+        <button className="folder-action" onClick={folder}>
+          Import folders for multiple listings
         </button>
       </div>
       <div className="guide">
@@ -151,13 +153,11 @@ export function Start({
               "Download CSVs for Depop and Shopify.",
             ],
           ] as const
-        ).map(([icon, title, body], i) => (
+        ).map(([icon, title, body]) => (
           <div key={title}>
             <Icon name={icon} />
             <div>
-              <h3>
-                {i + 1}. {title}
-              </h3>
+              <h3>{title}</h3>
               {body}
             </div>
           </div>

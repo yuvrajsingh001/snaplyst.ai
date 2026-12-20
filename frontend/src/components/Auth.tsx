@@ -99,12 +99,23 @@ export default function Auth({
         </p>
         {guest ? (
           <Link href="/profile">Return to listings</Link>
-        ) : isSupabaseConfigured() ? (
-          <ContinueAsGuestButton />
-        ) : null}
-        <Link className="block mt-4 text-sm" href="/demo">
-          Use local workspace
-        </Link>
+        ) : (
+          <div className="auth-alternatives">
+            {isSupabaseConfigured() && (
+              <div>
+                <ContinueAsGuestButton />
+                <p>
+                  Upload listings as a guest. Create an account to keep access
+                  after signing out.
+                </p>
+              </div>
+            )}
+            <div>
+              <Link href="/demo">Try in this browser</Link>
+              <p>Work in this tab. Listings clear on reload.</p>
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );
